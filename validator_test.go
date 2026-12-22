@@ -4,7 +4,7 @@ import (
 	reflect "reflect"
 	"testing"
 
-	"github.com/google/cel-go/cel"
+	"cel.dev/cel-go/cel"
 )
 
 func TestMakeProgram(t *testing.T) {
