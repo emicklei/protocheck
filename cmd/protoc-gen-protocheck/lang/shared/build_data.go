@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
+	"cel.dev/cel-go/cel"
+	"cel.dev/cel-go/common"
 	"github.com/emicklei/protocheck"
-	"github.com/google/cel-go/cel"
-	"github.com/google/cel-go/common"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"

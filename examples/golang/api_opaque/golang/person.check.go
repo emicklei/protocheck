@@ -5,8 +5,8 @@ package golang
 import (
 	"log/slog"
 
+	"cel.dev/cel-go/cel"
 	"github.com/emicklei/protocheck"
-	"github.com/google/cel-go/cel"
 )
 
 var (
