@@ -5,12 +5,13 @@ package golang
 import (
 	"log/slog"
 
-	"cel.dev/cel-go/cel"
 	"github.com/emicklei/protocheck"
+	"cel.dev/cel-go/cel"
 )
 
 var (
-	toyValidator protocheck.MessageValidator
+	toyValidator  protocheck.MessageValidator
+	twinValidator protocheck.MessageValidator
 )
 
 func init() {
@@ -22,6 +23,7 @@ func init() {
 	celEnv, err := cel.NewEnv(
 		cel.Types(
 			new(Toy),
+			new(Twin),
 		),
 	)
 	if err != nil {
@@ -29,6 +31,7 @@ func init() {
 		return
 	}
 	init_toy_validator(celEnv)
+	init_twin_validator(celEnv)
 }
 func init_toy_validator(celEnv *cel.Env) {
 	messageCheckers := []protocheck.Checker{}
@@ -76,6 +79,46 @@ func (x *Toy) Validate(options ...protocheck.ValidationOption) (list protocheck.
 	}
 	if verrs := toyValidator.Validate(x, options...); verrs != nil {
 		list = append(list, verrs...)
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	return list
+}
+func init_twin_validator(celEnv *cel.Env) {
+	messageCheckers := []protocheck.Checker{}
+	{ // has(this.dog) || has(this.cat)
+		if prg, err := protocheck.MakeProgram(celEnv, `has(this.dog) || has(this.cat)`, "golang.Twin"); err != nil {
+			slog.Error("MakeProgram failed", "err", err)
+		} else {
+			ch := protocheck.NewChecker("", "either dog or cat must be set", `has(this.dog) || has(this.cat)`, "", false, prg)
+			messageCheckers = append(messageCheckers, ch)
+		}
+	}
+	fieldCheckers := []protocheck.Checker{}
+	twinValidator = protocheck.NewMessageValidator(messageCheckers, fieldCheckers)
+}
+
+// Validate checks the validity of the Twin message.
+// Returns a non-empty error if the validation fails, nil otherwise.
+func (x *Twin) Validate(options ...protocheck.ValidationOption) (list protocheck.ValidationError) {
+	if x == nil {
+		return nil
+	}
+	if verrs := twinValidator.Validate(x, options...); verrs != nil {
+		list = append(list, verrs...)
+	}
+	// Cat
+	if verrs := x.GetCat().Validate(options...); verrs != nil {
+		for _, each := range verrs {
+			list = append(list, each.WithPath("Cat"))
+		}
+	}
+	// Dog
+	if verrs := x.GetDog().Validate(options...); verrs != nil {
+		for _, each := range verrs {
+			list = append(list, each.WithPath("Dog"))
+		}
 	}
 	if len(list) == 0 {
 		return nil
